@@ -118,6 +118,14 @@ Les captures et résultats sont écrits dans `artifacts/`, dossier de résultats
 
 ## Exploitation et données
 
+### Surveillance externe et Telegram
+
+Le workflow `.github/workflows/monitor.yml` prépare des contrôles extérieurs du site, de Supabase, des images et des permissions publiques, ainsi qu'un audit quotidien des dépendances. Il notifie les changements d'incident et le rétablissement via un bot Telegram personnel. Il reste désactivé tant que `MONITORING_ENABLED` n'est pas `true` dans le dépôt GitHub.
+
+La [procédure de configuration](docs/monitoring.md) décrit la création du bot, les secrets, les tests en mode sec et l'activation. Aucun token Telegram ni clé Supabase serveur ne doit être exposé au navigateur. Les horaires Actions peuvent être retardés et un calendrier public peut être désactivé après soixante jours sans activité ; ce dispositif ne détecte pas toutes les intrusions et ne remplace pas les sauvegardes.
+
+Les images essaient leur source directe lorsque l'optimiseur échoue, puis un remplacement local, avec une seule récupération différée ou au retour réseau. Les logos utilisent un fond clair pour conserver les silhouettes noires lisibles.
+
 Les formulaires distinguent le message privé du commentaire public. La durée de conservation doit être choisie par le propriétaire avant de compléter l’information de confidentialité ; aucune durée fictive n’est publiée.
 La publication des commentaires reste immédiate avec modération après publication. Passer à une approbation préalable nécessite une décision et une migration dédiée.
 

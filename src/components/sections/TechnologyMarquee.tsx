@@ -53,7 +53,7 @@ export default function TechnologyMarquee({ technologies, enabled }: { technolog
         <div ref={trackRef} className={styles.track} data-running={running}>
           {[0, 1].map((group) => <ul ref={group === 0 ? firstGroupRef : undefined} key={group} className={styles.group} aria-hidden={group === 1 ? true : undefined}>
             {Array.from({ length: repeat }, (_, cycle) => techs.map((tech) => <li key={`${cycle}-${tech.id}`} className={styles.item} aria-hidden={cycle > 0 ? true : undefined}>
-              <span className={styles.logo}>{enabled && tech.logo_url && <ResponsiveImage src={tech.logo_url} alt="" width={30} height={30} sizes="30px" loading="lazy" />}</span><span>{tech.name}</span>
+              <span className={styles.logo}>{enabled && tech.logo_url && <ResponsiveImage src={tech.logo_url} alt="" width={30} height={30} sizes="30px" loading="eager" />}</span><span>{tech.name}</span>
             </li>))}
           </ul>)}
         </div>

@@ -8,6 +8,11 @@ import type { JourneyEntry, PortfolioService, TechStack } from "@/types";
 const service: PortfolioService = { id: "service", title: "Service public", summary: "Résumé du service", description: "Description du service", bullet_points: ["React"], icon: "code", accent: "blue", display_order: 0, published: true, created_at: "", updated_at: "" };
 const entry: JourneyEntry = { id: "entry", kind: "education", title: "Formation publique", organization: "Établissement", description: "", start_date: "2023-09-01", end_date: "2025-06-01", current: false, tags: ["React"], logo_url: null, project_id: null, external_url: null, display_order: 0, published: true, created_at: "", updated_at: "" };
 describe("new sections server rendering", () => {
+  it("loads the small marquee logos without waiting for lazy loading during the animation", () => {
+    const html = renderToStaticMarkup(createElement(TechnologyMarquee, { technologies: [{ id: 1, name: "Vercel", logo_url: "/assets/vercel.svg", created_at: "" }], enabled: true }));
+    expect(html).toContain('loading="eager"');
+    expect(html).not.toContain('loading="lazy"');
+  });
   it("renders service content and detail controls directly in server HTML", () => { const html = renderToStaticMarkup(createElement(ServicesSection, { services: [service] })); expect(html).toContain('id="services"'); expect(html).toContain("Service public"); expect(html).toContain('aria-haspopup="dialog"'); expect(html).not.toContain("<h1"); });
   it("hides drafts and omits empty sections", () => { expect(renderToStaticMarkup(createElement(ServicesSection, { services: [{ ...service, published: false }] }))).toBe(""); expect(renderToStaticMarkup(createElement(JourneySection, { entries: [] }))).toBe(""); });
   it("renders a deterministic initial timeline and accessible category tabs", () => { const html = renderToStaticMarkup(createElement(JourneySection, { entries: [entry] })); expect(html).toContain('role="tablist"'); expect(html).toContain('role="tabpanel"'); expect(html).toContain("Formation publique"); expect(html).toContain("sept. 2023 — juin 2025"); expect(html).not.toContain("<h1"); });

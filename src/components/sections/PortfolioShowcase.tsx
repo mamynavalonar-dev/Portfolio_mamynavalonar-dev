@@ -358,7 +358,7 @@ export default function PortfolioShowcase({
                               height={112}
                               src={item.logo_url}
                               alt={item.name}
-                              className="relative z-10 w-[56px] h-[56px] object-contain"
+                              className="relative z-10 w-[56px] h-[56px] rounded-xl bg-[#f5f5f5] p-1.5 object-contain"
                             />
                           ) : (
                             <div className="relative z-10 w-[56px] h-[56px] rounded-2xl bg-white/10" />

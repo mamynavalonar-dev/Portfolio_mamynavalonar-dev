@@ -1,0 +1,79 @@
+name: Portfolio monitoring
+
+on:
+  schedule:
+    - cron: "7,17,27,37,47,57 * * * *"
+    - cron: "19 4 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Contrôle à exécuter
+        type: choice
+        options: [availability, dependencies, test]
+        default: availability
+      dry_run:
+        description: Ne pas envoyer de message ni modifier l'état des alertes
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-monitoring
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    if: vars.MONITORING_ENABLED == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      MONITOR_MODE: ${{ inputs.mode || (github.event.schedule == '19 4 * * *' && 'dependencies' || 'availability') }}
+      MONITOR_DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+      MONITOR_SITE_URL: ${{ vars.MONITOR_SITE_URL || 'https://portfolio-mamynavalonar-dev.vercel.app' }}
+      MONITOR_SUPABASE_URL: ${{ vars.MONITOR_SUPABASE_URL || 'https://qnjkbawjatdtdzifbvcv.supabase.co' }}
+      MONITOR_REQUIRED_COLLECTIONS: ${{ vars.MONITOR_REQUIRED_COLLECTIONS || 'projects,certificates,tech_stack' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/cache/restore@v6
+        if: env.MONITOR_MODE != 'test'
+        with:
+          path: artifacts/monitor-state
+          key: portfolio-monitor-v1-${{ env.MONITOR_MODE }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: portfolio-monitor-v1-${{ env.MONITOR_MODE }}-
+      - uses: pnpm/setup@v2
+        if: env.MONITOR_MODE == 'dependencies'
+        with:
+          runtime: node@24
+          install: false
+      - name: Collect dependency advisories
+        if: env.MONITOR_MODE == 'dependencies'
+        continue-on-error: true
+        run: |
+          mkdir -p artifacts
+          pnpm audit --json > artifacts/dependency-audit.json
+      - name: Run checks or Telegram delivery test
+        env:
+          MONITOR_SUPABASE_ANON_KEY: ${{ secrets.MONITOR_SUPABASE_ANON_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          export MONITOR_STATE_FILE="artifacts/monitor-state/$MONITOR_MODE.json"
+          case "$MONITOR_MODE" in
+            availability) node scripts/monitor-portfolio.mjs ;;
+            dependencies) node scripts/monitor-portfolio.mjs --audit-file artifacts/dependency-audit.json ;;
+            test) node scripts/monitor-portfolio.mjs --test-alert ;;
+            *) exit 1 ;;
+          esac
+      - uses: actions/cache/save@v6
+        if: always() && env.MONITOR_MODE != 'test' && env.MONITOR_DRY_RUN != 'true'
+        with:
+          path: artifacts/monitor-state
+          key: portfolio-monitor-v1-${{ env.MONITOR_MODE }}-${{ github.run_id }}-${{ github.run_attempt }}
