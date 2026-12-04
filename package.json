@@ -19,7 +19,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "pnpm lint && pnpm typecheck && pnpm test"
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "monitor:dry-run": "node scripts/monitor-portfolio.mjs --dry-run",
+    "monitor:test": "node scripts/monitor-portfolio.mjs --test-alert --dry-run"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",
@@ -30,7 +32,7 @@
     "framer-motion": "^12.38.0",
     "lucide-react": "^1.8.0",
     "meshline": "^3.3.1",
-    "next": "16.3.8",
+    "next": "16.5.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-icons": "^5.6.0",
@@ -44,10 +46,10 @@
     "@types/three": "0.184.0",
     "autoprefixer": "^10.5.0",
     "eslint": "^9",
-    "eslint-config-next": "16.3.8",
+    "eslint-config-next": "16.5.0",
     "postcss": "^8.5.10",
     "tailwindcss": "^3.4.19",
     "typescript": "^5",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   }
 }

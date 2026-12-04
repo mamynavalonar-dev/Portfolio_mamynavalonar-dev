@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image, { type ImageProps } from "next/image";
+import { canOptimizePortfolioImage, initialImageState, scheduleImageRecovery, transitionImageState } from "@/lib/imageRecovery";
 
 type ResponsiveImageProps = Omit<
   ImageProps,
@@ -12,25 +13,6 @@ type ResponsiveImageProps = Omit<
   width?: number;
   height?: number;
 };
-
-function canOptimizeImage(src: string): boolean {
-  if (src.startsWith("/") && !src.startsWith("//")) return true;
-
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!supabaseUrl) return false;
-
-  try {
-    const imageUrl = new URL(src);
-    const storageUrl = new URL(supabaseUrl);
-    return (
-      (imageUrl.protocol === "https:" || imageUrl.protocol === "http:") &&
-      imageUrl.origin === storageUrl.origin &&
-      imageUrl.pathname.startsWith("/storage/v1/object/public/")
-    );
-  } catch {
-    return false;
-  }
-}
 
 const FALLBACK_IMAGE = "/assets/image-unavailable.svg";
 
@@ -44,21 +26,32 @@ function ImageWithFallback({
   onError,
   ...props
 }: ResponsiveImageProps) {
-  const [failed, setFailed] = useState(false);
-  const bypassOptimization = !canOptimizeImage(src);
+  const [state, setState] = useState(() => initialImageState(
+    canOptimizePortfolioImage(src, process.env.NEXT_PUBLIC_SUPABASE_URL),
+  ));
+  const failed = state.stage === "fallback";
+
+  useEffect(() => {
+    if (!failed || state.recoveryUsed) return;
+    // Une seule récupération par source, même si le remplacement échoue aussi.
+    const recover = () => setState((current) => transitionImageState(current, "recover"));
+    return scheduleImageRecovery(recover);
+  }, [failed, state.recoveryUsed]);
 
   return (
     <Image
       {...props}
+      key={`${state.stage}:${state.recoveryUsed}`}
+      data-image-state={state.stage}
       src={failed ? FALLBACK_IMAGE : src}
       alt={failed && alt ? `${alt} — image temporairement indisponible` : alt}
       fill={fill}
       width={fill ? undefined : width}
       height={fill ? undefined : height}
       sizes={sizes}
-      unoptimized={failed || bypassOptimization}
+      unoptimized={state.stage !== "optimized"}
       onError={(event) => {
-        if (!failed) setFailed(true);
+        setState((current) => transitionImageState(current, "error"));
         onError?.(event);
       }}
     />

@@ -2,6 +2,8 @@
   sharp: true
   unrs-resolver: true
 overrides:
+  "cross-spawn@>=7.0.0 <7.1.0": 7.1.0
+  "vite@>=8.0.0 <8.2.4": 8.2.4
   "nanoid@<3.3.18": 3.3.18
   "sharp@<0.35.5": 0.35.5
   "source-map-js@<1.2.2": 1.2.2
