@@ -9,6 +9,7 @@ import AddProjectModal from "./AddProjectModal";
 import { supabase } from "@/lib/supabase";
 import { Project } from "@/types";
 import { normalizeProject } from "@/lib/projectFields";
+import { isMontage } from "@/lib/montages";
 import ResponsiveImage from "@/components/ui/ResponsiveImage";
 
 export default function ProjectsPage() {
@@ -37,7 +38,7 @@ export default function ProjectsPage() {
           new Date(b.created_at).getTime()
       );
 
-      setProjects(sortedProjects);
+      setProjects(sortedProjects.filter((project) => !isMontage(project)));
     }
 
     } catch { if (version === readVersion.current) setReadError("Lecture indisponible. Les projets déjà chargés sont conservés."); }

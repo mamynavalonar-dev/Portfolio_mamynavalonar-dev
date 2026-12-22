@@ -7,18 +7,23 @@ import type usePortfolio from "@/hooks/usePortfolio";
 import useDialogFocus from "@/hooks/useDialogFocus";
 import PortfolioCard from "./PortfolioCard";
 import PortfolioModal from "./PortfolioModal";
+import MontageGallery from "./MontageGallery";
+import { isMontage } from "@/lib/montages";
 import { Project } from "@/types";
 import { PORTFOLIO_CARD_IMAGE_SIZES } from "@/lib/imageSizes";
 import ResponsiveImage from "@/components/ui/ResponsiveImage";
 
 const smoothEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const tabs = { projects: "Projets", montages: "Réalisations", certificates: "Certificats", techstack: "Technologies" };
 
 export default function PortfolioShowcase({
   portfolio,
 }: {
   portfolio: ReturnType<typeof usePortfolio>;
 }) {
-  const { projects, certificates, techStacks, loading, error, reload } = portfolio;
+  const { projects: allProjects, certificates, techStacks, loading, error, reload } = portfolio;
+  const projects = useMemo(() => allProjects.filter((item) => !isMontage(item)), [allProjects]);
+  const montages = useMemo(() => allProjects.filter(isMontage).reverse(), [allProjects]);
 
   const [activeTab, setActiveTab] = useState("projects");
 
@@ -103,17 +108,15 @@ export default function PortfolioShowcase({
           </h2>
 
           <p className="text-white/70 max-w-2xl mx-auto text-sm md:text-base">
-            Découvrez une sélection de projets à travers lesquels je mets en
-            pratique le développement Full Stack, la conception d&apos;interfaces,
-            la gestion des données, la sécurité et la résolution de problématiques
-            concrètes.
+            Découvrez mes projets de développement Full Stack, mes créations graphiques,
+            mes vidéos et les technologies que j’utilise.
           </p>
         </motion.div>
 
         {/* TAB */}
         <div className="flex justify-center mb-10">
-          <div role="group" aria-label="Catégories du portfolio" className="w-full max-w-3xl rounded-full border border-white/10 bg-white/5 p-2 flex gap-1 sm:gap-2">
-            {["projects", "certificates", "techstack"].map((tab) => (
+          <div role="group" aria-label="Catégories du portfolio" className="grid w-full max-w-3xl grid-cols-2 gap-1 rounded-3xl border border-white/10 bg-white/5 p-2 sm:grid-cols-4 sm:gap-2 sm:rounded-full">
+            {Object.entries(tabs).map(([tab, label]) => (
               <button
                 key={tab}
                 type="button"
@@ -126,17 +129,13 @@ export default function PortfolioShowcase({
                     setShowAllProjects(false);
                   }
                 }}
-                className={`min-w-0 flex-1 rounded-full py-3 text-xs sm:text-sm transition-all duration-300 ${
+                className={`min-h-11 min-w-0 rounded-full py-3 text-xs sm:text-sm transition-colors duration-300 ${
                   activeTab === tab
-                    ? "bg-white/10 text-white"
-                    : "text-white/50 hover:text-white"
+                    ? "bg-white/15 text-white"
+                    : "text-white/70 hover:text-white"
                 }`}
               >
-                {tab === "projects"
-                  ? "Projets"
-                  : tab === "certificates"
-                    ? "Certificats"
-                    : "Technologies"}
+                {label}
               </button>
             ))}
           </div>
@@ -153,6 +152,7 @@ export default function PortfolioShowcase({
         {loading && <p role="status" className="mb-6 text-center text-white/70">Chargement du portfolio…</p>}
         {!loading && !error && (
           (activeTab === "projects" && projects.length === 0) ||
+          (activeTab === "montages" && montages.length === 0) ||
           (activeTab === "certificates" && certificates.length === 0) ||
           (activeTab === "techstack" && techStacks.length === 0)
         ) && <p role="status" className="mb-6 text-center text-white/70">Aucun élément publié dans cette catégorie pour le moment.</p>}
@@ -167,6 +167,7 @@ export default function PortfolioShowcase({
             exit={{ opacity: 0, y: -15 }}
             transition={{ duration: 0.2 }}
           >
+            {activeTab === "montages" && !loading && <MontageGallery items={montages} />}
             {/* PROJECTS */}
             {activeTab === "projects" && (
               <div className="space-y-8">

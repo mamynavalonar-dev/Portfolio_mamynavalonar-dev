@@ -7,7 +7,7 @@ const hash = (value) => createHash("sha256").update(value).digest("hex");
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 const privateTables = ["admin_users", "contact_messages", "comment_likes", "comment_submissions", "public_request_attempts", "portfolio_cv"];
 const tables = {
-  projects: "id,image_url,image_urls", certificates: "id,image_url", tech_stack: "id,logo_url",
+  projects: "id,image_url,image_urls,live_url", certificates: "id,image_url", tech_stack: "id,logo_url",
   portfolio_services: "id", portfolio_journey: "id,logo_url", portfolio_social_settings: "id", portfolio_social_links: "id",
 };
 
@@ -65,6 +65,8 @@ export async function checkPortfolio(config, { fetchImpl = fetch, retryDelay = 1
   const issues = [];
   const deadline = Date.now() + budgetMs;
   const images = new Set();
+  const videos = new Set();
+  const videoPrefix = `${config.supabaseUrl}/storage/v1/object/public/montages/`;
   const covers = new Set();
   const authHeaders = { apikey: config.anonKey, Authorization: `Bearer ${config.anonKey}` };
   async function probe(id, url, options, validate) {
@@ -104,6 +106,13 @@ export async function checkPortfolio(config, { fetchImpl = fetch, retryDelay = 1
         if (typeof source === "string" && source.length > 0) images.add(source);
       }
       if (["projects", "certificates"].includes(table) && typeof row.image_url === "string") covers.add(row.image_url);
+      // Ne jamais ouvrir les liens de démonstration d'un projet. Les vidéos
+      // sont limitées aux objets du bucket de ce Supabase et sondées en HEAD.
+      if (table === "projects" && typeof row.live_url === "string" &&
+          row.live_url.startsWith(videoPrefix) &&
+          /^[\da-f-]{36}\/[\da-f-]{36}\.(mp4|webm|mov|ogv|mkv|m4v)$/i.test(row.live_url.slice(videoPrefix.length))) {
+        videos.add(row.live_url);
+      }
     }
   });
   await parallel(privateTables, async (table) => {
@@ -115,7 +124,7 @@ export async function checkPortfolio(config, { fetchImpl = fetch, retryDelay = 1
     try {
       const url = new URL(source, config.siteUrl);
       if (url.protocol === "https:" && !url.username && !url.password && !url.search && !url.hash &&
-        ((url.origin === config.supabaseUrl && /^\/storage\/v1\/object\/public\/(projects|certificates|tech-stack)\//.test(url.pathname)) ||
+        ((url.origin === config.supabaseUrl && /^\/storage\/v1\/object\/public\/(projects|certificates|tech-stack|montages)\//.test(url.pathname)) ||
          (url.origin === config.siteUrl && url.pathname.startsWith("/assets/")))) allowed.push(url.href);
       else skippedExternalImages++;
     } catch { skippedExternalImages++; }
@@ -123,6 +132,11 @@ export async function checkPortfolio(config, { fetchImpl = fetch, retryDelay = 1
   if (allowed.length > 100) issues.push({ id: "images:coverage-limit", message: "Plus de 100 images : adapter le contrôle avant de déclarer une couverture complète." });
   await parallel(allowed.slice(0, 100), async (source) => {
     await probe(`image:${hash(source).slice(0, 12)}`, source, { method: "HEAD" }, async (response) => response.ok && response.headers.get("content-type")?.startsWith("image/") ? true : null);
+  });
+  if (videos.size > 100) issues.push({ id: "videos:coverage-limit", message: "Plus de 100 vidéos à contrôler." });
+  await parallel([...videos].slice(0, 100), async (source) => {
+    await probe(`video:${hash(source).slice(0, 12)}`, source, { method: "HEAD" },
+      async (response) => response.ok && response.headers.get("content-type")?.startsWith("video/") ? true : null);
   });
   await parallel(allowed.filter((source) => covers.has(source) && !/\.svg$/i.test(new URL(source).pathname)).slice(0, 4), async (source) => {
     const url = new URL("/_next/image", config.siteUrl);
@@ -137,7 +151,7 @@ export async function checkPortfolio(config, { fetchImpl = fetch, retryDelay = 1
     const location = response.headers.get("location");
     return [302, 303, 307].includes(response.status) && location?.startsWith("https://") ? true : null;
   });
-  return { ok: issues.length === 0, checkedAt: new Date().toISOString(), issues: issues.sort((a, b) => a.id.localeCompare(b.id)), checkedImages: Math.min(allowed.length, 100), skippedExternalImages };
+  return { ok: issues.length === 0, checkedAt: new Date().toISOString(), issues: issues.sort((a, b) => a.id.localeCompare(b.id)), checkedImages: Math.min(allowed.length, 100), checkedVideos: Math.min(videos.size, 100), skippedExternalImages };
 }
 
 export function dependencyReport(audit) {

@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ProjectDetailClient from "@/app/portfolio/[id]/ProjectDetailClient";
 import { fetchPublicProject } from "@/lib/publicPortfolio";
+import { isMontage } from "@/lib/montages";
+import { MontageViewer } from "@/components/sections/MontageGallery";
+import Link from "next/link";
 
 export const revalidate = 300;
 
@@ -44,5 +47,15 @@ export default async function PortfolioDetailPage({ params }: ProjectPageProps) 
   const project = await fetchPublicProject(id);
 
   if (!project) notFound();
+  if (isMontage(project)) {
+    return (
+      <main className="min-h-screen bg-[#09090b] px-5 py-10 text-white">
+        <div className="mx-auto mb-8 max-w-5xl">
+          <Link href="/#portfolio" className="text-sm text-white/75 hover:text-white">← Retour au portfolio</Link>
+        </div>
+        <MontageViewer item={project} standalone />
+      </main>
+    );
+  }
   return <ProjectDetailClient initialProject={project} />;
 }

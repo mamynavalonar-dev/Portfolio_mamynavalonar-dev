@@ -7,7 +7,7 @@ Portfolio personnel de **RAKOTONIAINA Mamy Navalona Antonio**, développeur Full
 ## Fonctionnalités
 
 - rendu initial côté serveur des contenus publics avec revalidation ;
-- vitrine de projets, certificats et technologies ;
+- vitrine de projets, réalisations graphiques et vidéo, certificats et technologies
 - services avec fenêtres de détails et gestion des brouillons ;
 - parcours à onglets : formations, expériences et projets ;
 - bandeau infini de logos administrable, avec pause au survol et au focus clavier, et mode sans mouvement ;
@@ -25,7 +25,7 @@ Next.js 16, React 19, TypeScript, Tailwind CSS 3, Supabase/PostgreSQL, Framer Mo
 
 ## Installation locale
 
-Prérequis : Node.js 20.9+ et pnpm 11.22.
+Utilisez Node.js 22.13 ou une version plus récente et pnpm 11.22.
 
 ```bash
 corepack enable
@@ -57,6 +57,17 @@ on conflict (user_id) do nothing;
 ```
 
 La clé `SUPABASE_SECRET_KEY` reste exclusivement côté serveur. Elle ne doit jamais être placée dans une variable `NEXT_PUBLIC_*` ni être commitée.
+
+## Publier une réalisation
+
+Dans **Admin → Réalisations**, importez un fichier et vérifiez l’aperçu. Le titre proposé reprend le nom du fichier et reste modifiable. La description est facultative. Cliquez sur **Publier** pour afficher la création dans **Portfolio → Réalisations**. Chaque titre de la liste d’administration ouvre une page partageable. La modification du texte seul conserve le fichier.
+
+- JPEG, PNG, GIF, WebP et AVIF sont acceptés jusqu’à 10 Mio publiés. Les SVG et autres images décodables par le navigateur sont convertis localement en image matricielle. Les imports sont limités à 50 Mio, sauf les PSD.
+- Un PSD compatible de 128 Mio et 32 mégapixels maximum fournit son image composite. Un FIG peut fournir sa miniature intégrée. Un PDF fournit sa première page. Seul le visuel obtenu est envoyé. Pour une qualité optimale dans Figma et Canva, exportez le cadre ou la page voulue en PNG.
+- Les vidéos MP4, WebM, MOV, M4V, MKV et OGV acceptent jusqu’à 50 Mio, sous réserve de la limite globale de votre projet Supabase. Le navigateur doit pouvoir décoder la vidéo pour en extraire la couverture. La vidéo est servie telle quelle. Dans Premiere Pro, exportez le film en MP4 H.264 pour la compatibilité mobile. Un fichier de montage PRPROJ exige un rendu dans Premiere Pro.
+- Le stockage est public par URL dès le transfert. N’importez que des fichiers destinés à être publiés. Une suppression retire la fiche et demande le retrait des fichiers d’origine. Des copies peuvent subsister en cache.
+
+Le bucket `montages` est défini dans `supabase/migrations/20261221000000_montages.sql`. Les envois directs vers Storage utilisent des autorisations signées par l’API après vérification du rôle administrateur. La table `projects` conserve le titre, la description, la photo ou couverture dans `image_url` et l’éventuelle vidéo dans `live_url`. Seuls les fichiers du dossier propre au projet dans ce bucket sont reconnus comme montages. Les compteurs globaux incluent ces créations. La surveillance vérifie les couvertures et les en-têtes des vidéos, sans télécharger les films.
 
 ## Commandes
 

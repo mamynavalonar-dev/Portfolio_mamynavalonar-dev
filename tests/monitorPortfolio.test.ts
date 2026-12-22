@@ -28,6 +28,28 @@ function fixture({ databaseDown = false, imageDown = false, external = false, em
   };
 }
 describe("external portfolio monitoring", () => {
+  it("checks montage posters and video headers without requesting external project links", async () => {
+    const fallback = fixture();
+    const base = "https://storage.test/storage/v1/object/public/montages/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333";
+    const methods: string[] = [];
+    const fetchImpl = async (input: string | URL | Request, options?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      if (url.pathname === "/rest/v1/projects") return Response.json([
+        { image_url: base + ".jpg", live_url: base + ".mp4" },
+        { live_url: "https://outside.test/movie.mp4" },
+      ]);
+      if (url.href === base + ".mp4") {
+        methods.push(options?.method ?? "GET");
+        return new Response(null, { status: 404 });
+      }
+      return fallback(input, options);
+    };
+    const result = await checkPortfolio(readMonitorConfig(environment), { fetchImpl, retryDelay: 0 });
+    expect(methods).toEqual(["HEAD", "HEAD"]);
+    expect(result.checkedImages).toBe(1);
+    expect(result.checkedVideos).toBe(1);
+    expect(result.issues).toEqual([expect.objectContaining({ id: expect.stringMatching(/^video:/) })]);
+  });
   it("finds a database outage even while the cached homepage returns 200", async () => {
     const result = await checkPortfolio(readMonitorConfig(environment), { fetchImpl: fixture({ databaseDown: true }), retryDelay: 0 });
     expect(result.ok).toBe(false);
