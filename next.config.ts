@@ -28,6 +28,7 @@ const contentSecurityPolicy = [
   `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
+  `media-src 'self' blob: ${storageOrigin}`,
   "font-src 'self'",
   `connect-src 'self' ${storageOrigin} ${realtimeOrigin}`,
   "worker-src 'self' blob:",

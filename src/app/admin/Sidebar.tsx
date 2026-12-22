@@ -5,6 +5,7 @@ import { useAdminMemoryCache } from "@/components/admin/AdminDataProvider";
 import {
   LayoutDashboard,
   Folder,
+  GalleryHorizontalEnd,
   Award,
   MessageSquare,
   Inbox,
@@ -34,6 +35,7 @@ const menus = [
     icon: Folder,
     path: "/admin/projects",
   },
+  { name: "Réalisations", icon: GalleryHorizontalEnd, path: "/admin/realisations" },
   { name: "Services", icon: Code2, path: "/admin/services" },
   { name: "Parcours", icon: GraduationCap, path: "/admin/journey" },
   { name: "Réseaux sociaux", icon: Share2, path: "/admin/social" },

@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import Swal from "sweetalert2";
 import { useAdminMemoryCache } from "@/components/admin/AdminDataProvider";
 import { revalidatePortfolio } from "@/lib/revalidatePortfolio";
+import { isMontage } from "@/lib/montages";
 import {
   getProjectImageUrls,
   prepareExistingProjectImages,
@@ -145,11 +146,15 @@ function ProjectDetailEditor({ id }: { id: string }) {
     if (data) {
       setReadError("");
       const normalizedProject = normalizeProject(data);
+      if (isMontage(normalizedProject)) {
+        router.replace("/admin/realisations");
+        return;
+      }
       setProject(normalizedProject);
       setForm(projectToForm(normalizedProject));
     }
     } catch { setReadError("Le projet ne peut pas être chargé. Réessayez."); }
-  }, [id]);
+  }, [id, router]);
 
 useEffect(() => {
     const timer = setTimeout(() => {
